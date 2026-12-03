@@ -1,1 +1,1 @@
-AuraCut Build #31 — picture layer routing fix
+AuraCut Build #33 — picture timeline/audio alignment + base image preview fix
