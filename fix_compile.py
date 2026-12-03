@@ -186,3 +186,26 @@ new2="""        if (targetTrackId == null && workingProject.baseVideoTrack != nu
         }"""
 if old2 in s: s=s.replace(old2,new2,1)
 p.write_text(s)
+
+# Resolve the newly-created base track when the first picture is imported.
+p=Path("videomator/app/src/main/java/org/videomator/presentation/screen/editor/EditorViewModel.kt")
+s=p.read_text()
+old="""        result.onSuccess { updated ->
+            val trackAfter = updated.findVideoTrack(targetTrackId)
+            val newClip = trackAfter?.clips?.lastOrNull()"""
+new="""        result.onSuccess { updated ->
+            val resolvedTrackId = targetTrackId ?: updated.baseVideoTrack?.id
+            val trackAfter = resolvedTrackId?.let { updated.findVideoTrack(it) }
+            val newClip = trackAfter?.clips?.lastOrNull()"""
+if old in s: s=s.replace(old,new,1)
+old2="""            if (placeAt != null) {
+                _selectedVideoDropPoint.value = null
+            }"""
+new2="""            if (placeAt != null) {
+                _selectedVideoDropPoint.value = null
+            }
+            if (resolvedTrackId != null) {
+                _selectedVideoTrackId.value = resolvedTrackId
+            }"""
+if old2 in s: s=s.replace(old2,new2,1)
+p.write_text(s)
