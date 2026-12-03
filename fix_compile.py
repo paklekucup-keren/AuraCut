@@ -75,3 +75,64 @@ private fun ParticleLayerDialog(
 }
 '''
 p.write_text(s)
+
+
+# Robust image detection for Android document/media providers.
+# Some providers return a numeric MediaStore URI and no useful extension in
+# Uri.lastPathSegment, so extension-only detection can incorrectly route an
+# image into the audio importer.
+p=Path("videomator/app/src/main/java/org/videomator/presentation/screen/editor/EditorViewModel.kt")
+s=p.read_text()
+if "import android.provider.OpenableColumns" not in s:
+    s=s.replace("import android.net.Uri\n", "import android.net.Uri\nimport android.provider.OpenableColumns\n", 1)
+old='''    private fun isImageFileUri(uri: Uri): Boolean {
+        val ext = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
+        return ext in setOf("jpg", "jpeg", "png", "webp")
+    }'''
+new='''    private fun isImageFileUri(context: Context, uri: Uri): Boolean {
+        val resolver = context.contentResolver
+        val mime = resolver.getType(uri)?.lowercase().orEmpty()
+        if (mime.startsWith("image/")) return true
+
+        val uriExt = uri.lastPathSegment
+            ?.substringAfterLast('.', "")
+            ?.lowercase()
+            .orEmpty()
+        if (uriExt in setOf("jpg", "jpeg", "png", "webp")) return true
+
+        return runCatching {
+            resolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use false
+                val name = cursor.getString(0)?.lowercase().orEmpty()
+                name.substringAfterLast('.') in setOf("jpg", "jpeg", "png", "webp")
+            } ?: false
+        }.getOrDefault(false)
+    }'''
+if old in s:
+    s=s.replace(old,new,1)
+s=s.replace("mime.startsWith(\"image/\") || isImageFileUri(uri)", "mime.startsWith(\"image/\") || isImageFileUri(context, uri)")
+p.write_text(s)
+
+# Make the dedicated Picture Import button use the same robust routing and
+# honor the currently selected layer/drop position.
+p=Path("videomator/app/src/main/java/org/videomator/presentation/screen/editor/EditorScreen.kt")
+s=p.read_text()
+old='''        if(picked.isNotEmpty()){ viewModel.importMediaList(picked,context) }'''
+new='''        if (picked.isNotEmpty()) {
+            val target = selectedVideoDropPoint
+            viewModel.importMediaList(
+                picked,
+                context,
+                target?.first ?: selectedVideoTrackId,
+                target?.second
+            )
+        }'''
+if old in s:
+    s=s.replace(old,new,1)
+p.write_text(s)
