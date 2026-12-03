@@ -136,3 +136,53 @@ new='''        if (picked.isNotEmpty()) {
 if old in s:
     s=s.replace(old,new,1)
 p.write_text(s)
+
+
+# Allow Picture Import when the project has no base video.
+# The first still image becomes the base visual track; later images can be PiP overlays.
+p=Path("videomator/app/src/main/java/org/videomator/presentation/screen/editor/EditorViewModel.kt")
+s=p.read_text()
+s=s.replace(
+"""        if (project.baseVideoTrack == null) {
+            _messages.value = "Import a video first: image overlays (PiP) need a base video"
+            return
+        }
+        val drop = _selectedVideoDropPoint.value""",
+"""        val drop = _selectedVideoDropPoint.value"""
+)
+old="""        // Images go to an overlay (PiP) track only
+        var targetTrackId = requestedTrackId
+            ?.takeIf { project.findVideoTrack(it)?.isOverlay == true }
+            ?: project.overlayVideoTracks.firstOrNull()?.id
+        var workingProject = project"""
+new="""        // If there is no base track yet, the first picture becomes the base visual.
+        // Once a base exists, pictures are routed to PiP overlay tracks.
+        var targetTrackId = if (project.baseVideoTrack == null) {
+            null
+        } else {
+            requestedTrackId
+                ?.takeIf { project.findVideoTrack(it)?.isOverlay == true }
+                ?: project.overlayVideoTracks.firstOrNull()?.id
+        }
+        var workingProject = project"""
+if old in s: s=s.replace(old,new,1)
+old2="""        if (targetTrackId == null) {
+            val newTrack = VideoTrack(
+                id = workingProject.videoTracks.size + 1,
+                name = "Layer ${workingProject.videoTracks.size + 1}",
+                isOverlay = true,
+            )
+            workingProject = workingProject.addVideoTrack(newTrack)
+            targetTrackId = newTrack.id
+        }"""
+new2="""        if (targetTrackId == null && workingProject.baseVideoTrack != null) {
+            val newTrack = VideoTrack(
+                id = workingProject.videoTracks.size + 1,
+                name = "Layer ${workingProject.videoTracks.size + 1}",
+                isOverlay = true,
+            )
+            workingProject = workingProject.addVideoTrack(newTrack)
+            targetTrackId = newTrack.id
+        }"""
+if old2 in s: s=s.replace(old2,new2,1)
+p.write_text(s)
