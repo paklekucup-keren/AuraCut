@@ -38,13 +38,6 @@ jobs:
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$SDK/build-tools/34.0.0" >> "$GITHUB_PATH"
-          echo "Using Android SDK: $SDK"
-          if command -v sdkmanager >/dev/null 2>&1; then
-            sdkmanager --version
-          else
-            echo "sdkmanager not on PATH; Gradle will use the installed SDK."
-          fi
-          ls -ld "$SDK/platforms" "$SDK/build-tools" || true
           test -d "$SDK/platforms/android-34"
           test -d "$SDK/build-tools/34.0.0"
 
@@ -57,10 +50,9 @@ jobs:
         run: |
           set -e
           mkdir -p videomator
-          curl -fL --retry 5 --retry-all-errors             -o /tmp/videomator-src.tar.gz             https://f-droid.org/repo/org.videomator_10_src.tar.gz
+          curl -fL --retry 5 --retry-all-errors -o /tmp/videomator-src.tar.gz https://f-droid.org/repo/org.videomator_10_src.tar.gz
           tar -xzf /tmp/videomator-src.tar.gz -C videomator --strip-components=1
           test -f videomator/app/build.gradle.kts
-          echo "Videomator source extracted successfully."
 
       - name: Apply AuraCut modifications
         run: |
@@ -70,9 +62,14 @@ jobs:
           python3 apply_aura.py
           rm apply_aura.py
 
-      - name: Package source for inspection
+      - name: Apply compile fixes
         run: |
-          tar -czf /tmp/videomator-source.tar.gz -C videomator .
+          set -e
+          python3 fix_compile.py
+
+      - name: Package source for inspection
+        run: tar -czf /tmp/videomator-source.tar.gz -C videomator .
+
       - name: Upload source snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -94,6 +91,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AuraCut-baseline-release
+          name: AuraCut-release
           path: videomator/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
