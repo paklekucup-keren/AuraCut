@@ -16,3 +16,8 @@ Planned AuraCut additions:
 - Lightweight Particle Layer
 - Dust, Spark, Snow, Rain, Firefly, Floating Light, Bubble and Energy
 - Amount, Size, Speed, Opacity, Direction and Randomness controls
+
+Build verification:
+- Release APK is zipaligned
+- Release APK is signed with apksigner
+- APK signature is verified before artifact upload
