@@ -81,16 +81,37 @@ jobs:
         working-directory: videomator
         run: gradle --no-daemon assembleRelease
 
+      - name: Sign release APK
+        working-directory: videomator
+        shell: bash
+        run: |
+          set -e
+          UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
+          ALIGNED=app/build/outputs/apk/release/app-release-aligned.apk
+          SIGNED=app/build/outputs/apk/release/AuraCut.apk
+          KEYSTORE=/tmp/auracut-release.jks
+
+          keytool -genkeypair -v             -keystore "$KEYSTORE"             -storepass auracut-build             -keypass auracut-build             -alias auracut             -keyalg RSA             -keysize 2048             -validity 10000             -dname "CN=AuraCut, OU=AuraCut, O=AuraCut, L=Indonesia, C=ID"
+
+          zipalign -f 4 "$UNSIGNED" "$ALIGNED"
+
+          apksigner sign             --ks "$KEYSTORE"             --ks-key-alias auracut             --ks-pass pass:auracut-build             --key-pass pass:auracut-build             --out "$SIGNED"             "$ALIGNED"
+
+          apksigner verify --verbose --print-certs "$SIGNED"
+          test -s "$SIGNED"
+          ls -lh "$SIGNED"
+
       - name: Verify APK
         working-directory: videomator
         run: |
-          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          APK=app/build/outputs/apk/release/AuraCut.apk
           test -f "$APK"
+          apksigner verify --verbose "$APK"
           ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AuraCut-release
-          path: videomator/app/build/outputs/apk/release/app-release-unsigned.apk
+          path: videomator/app/build/outputs/apk/release/AuraCut.apk
           if-no-files-found: error
