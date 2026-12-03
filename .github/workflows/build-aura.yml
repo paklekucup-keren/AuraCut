@@ -62,6 +62,16 @@ jobs:
           test -f videomator/app/build.gradle.kts
           echo "Videomator source extracted successfully."
 
+      - name: Package source for inspection
+        run: |
+          tar -czf /tmp/videomator-source.tar.gz -C videomator .
+      - name: Upload source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraCut-source-snapshot
+          path: /tmp/videomator-source.tar.gz
+          if-no-files-found: error
+
       - name: Build release APK
         working-directory: videomator
         run: gradle --no-daemon assembleRelease
