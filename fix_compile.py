@@ -155,14 +155,15 @@ old="""        // Images go to an overlay (PiP) track only
             ?.takeIf { project.findVideoTrack(it)?.isOverlay == true }
             ?: project.overlayVideoTracks.firstOrNull()?.id
         var workingProject = project"""
-new="""        // If there is no base track yet, the first picture becomes the base visual.
-        // Once a base exists, pictures are routed to PiP overlay tracks.
+new="""        // AuraCut: a picture is a normal visual clip. Respect the video
+        // layer selected by the user; it may be the base layer or any PiP layer.
         var targetTrackId = if (project.baseVideoTrack == null) {
             null
         } else {
             requestedTrackId
-                ?.takeIf { project.findVideoTrack(it)?.isOverlay == true }
+                ?.takeIf { project.findVideoTrack(it) != null }
                 ?: project.overlayVideoTracks.firstOrNull()?.id
+                ?: project.baseVideoTrack?.id
         }
         var workingProject = project"""
 if old in s: s=s.replace(old,new,1)
