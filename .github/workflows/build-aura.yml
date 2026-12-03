@@ -21,13 +21,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
+      - name: Detect preinstalled Android SDK
+        shell: bash
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          yes | sdkmanager --licenses || true
+          set -e
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ]; then
+            for candidate in "$HOME/.android/sdk" "/usr/local/lib/android/sdk" "/opt/android-sdk"; do
+              if [ -d "$candidate" ]; then SDK="$candidate"; break; fi
+            done
+          fi
+          test -n "$SDK"
+          test -d "$SDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK/build-tools/34.0.0" >> "$GITHUB_PATH"
+          echo "Using Android SDK: $SDK"
+          if command -v sdkmanager >/dev/null 2>&1; then
+            sdkmanager --version
+          else
+            echo "sdkmanager not on PATH; Gradle will use the installed SDK."
+          fi
+          ls -ld "$SDK/platforms" "$SDK/build-tools" || true
+          test -d "$SDK/platforms/android-34"
+          test -d "$SDK/build-tools/34.0.0"
 
       - name: Set up Gradle 8.6
         uses: gradle/actions/setup-gradle@v4
