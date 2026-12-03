@@ -53,11 +53,14 @@ jobs:
         with:
           gradle-version: '8.6'
 
-      - name: Fetch exact Videomator baseline
+      - name: Fetch exact Videomator source tarball
         run: |
-          git clone https://git.naxod.com/luca/videomator.git videomator
-          cd videomator
-          git checkout 52fe0c63da65cfb52972a49c6f1fbb210563f578
+          set -e
+          mkdir -p videomator
+          curl -fL --retry 5 --retry-all-errors             -o /tmp/videomator-src.tar.gz             https://f-droid.org/repo/org.videomator_10_src.tar.gz
+          tar -xzf /tmp/videomator-src.tar.gz -C videomator --strip-components=1
+          test -f videomator/app/build.gradle.kts
+          echo "Videomator source extracted successfully."
 
       - name: Build release APK
         working-directory: videomator
